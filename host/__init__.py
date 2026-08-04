@@ -1,0 +1,1 @@
+"""MyAnydesk Windows host package."""
