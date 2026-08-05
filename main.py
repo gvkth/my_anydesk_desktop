@@ -13,8 +13,10 @@ if str(ROOT) not in sys.path:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="MyAnydesk Windows Host")
-    parser.add_argument("--headless", action="store_true", help="Run without GUI")
+    parser = argparse.ArgumentParser(
+        description="MyAnydesk — Windows Host + Client (phone or PC → this PC, or connect to another PC)"
+    )
+    parser.add_argument("--headless", action="store_true", help="Run host without GUI")
     parser.add_argument("--port", type=int, default=None)
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args()

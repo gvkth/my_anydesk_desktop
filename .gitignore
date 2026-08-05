@@ -6,3 +6,6 @@ venv/
 *.log
 .idea/
 .vscode/
+
+# FVM Version Cache
+.fvm/

@@ -5,56 +5,43 @@ import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
 
+from client.ui import ConnectPanel
 from host.config import HostConfig
 from host.identity import generate_password
 from host.server import HostServer, local_ips
 
 
-class HostApp(tk.Tk):
-    def __init__(self) -> None:
-        super().__init__()
-        self.title("MyAnydesk Host")
-        self.geometry("460x520")
-        self.minsize(420, 480)
-        self.configure(bg="#111827")
-
+class HostPanel(ttk.Frame):
+    def __init__(self, master: tk.Misc) -> None:
+        super().__init__(master)
         self.config_data = HostConfig.load_or_create()
         self._loop: asyncio.AbstractEventLoop | None = None
         self._thread: threading.Thread | None = None
         self._server: HostServer | None = None
         self._running = False
+        self._build()
 
-        self._build_ui()
-        self.protocol("WM_DELETE_WINDOW", self._on_close)
+    def _build(self) -> None:
+        wrap = tk.Frame(self, bg="#111827")
+        wrap.pack(fill="both", expand=True)
 
-    def _build_ui(self) -> None:
-        style = ttk.Style(self)
-        try:
-            style.theme_use("clam")
-        except tk.TclError:
-            pass
-
-        pad = {"padx": 16, "pady": 6}
-        title = tk.Label(
-            self,
-            text="MyAnydesk",
-            font=("Segoe UI Semibold", 22),
+        tk.Label(
+            wrap,
+            text="This PC (Host)",
+            font=("Segoe UI Semibold", 18),
             fg="#F9FAFB",
             bg="#111827",
-        )
-        title.pack(pady=(18, 4))
-
-        subtitle = tk.Label(
-            self,
-            text="Windows host — sẵn sàng nhận điều khiển từ điện thoại",
+        ).pack(pady=(20, 4))
+        tk.Label(
+            wrap,
+            text="Cho phép điện thoại hoặc PC Windows khác điều khiển máy này",
             font=("Segoe UI", 10),
             fg="#9CA3AF",
             bg="#111827",
-        )
-        subtitle.pack(**pad)
+        ).pack()
 
-        card = tk.Frame(self, bg="#1F2937", bd=0, highlightthickness=0)
-        card.pack(fill="x", padx=16, pady=10)
+        card = tk.Frame(wrap, bg="#1F2937", bd=0, highlightthickness=0)
+        card.pack(fill="x", padx=24, pady=14)
 
         self._add_row(card, "Desk ID", self.config_data.desk_id, mono=True)
         self.password_var = tk.StringVar(value=self.config_data.password)
@@ -64,18 +51,17 @@ class HostApp(tk.Tk):
         self._add_row(card, "LAN IP", ips)
         self._add_row(card, "Port", str(self.config_data.port))
 
-        hint = tk.Label(
-            self,
-            text="Trên điện thoại: nhập IP + password (cùng Wi‑Fi).\nDesk ID dùng cho bản relay sau này.",
+        tk.Label(
+            wrap,
+            text="Client nhập IP + password (cùng Wi‑Fi).\nDesk ID dùng cho bản relay sau này.",
             font=("Segoe UI", 9),
             fg="#9CA3AF",
             bg="#111827",
             justify="left",
-        )
-        hint.pack(anchor="w", padx=18, pady=(4, 8))
+        ).pack(anchor="w", padx=28, pady=(2, 8))
 
-        btns = tk.Frame(self, bg="#111827")
-        btns.pack(fill="x", padx=16, pady=8)
+        btns = tk.Frame(wrap, bg="#111827")
+        btns.pack(fill="x", padx=24, pady=8)
 
         self.start_btn = tk.Button(
             btns,
@@ -92,7 +78,7 @@ class HostApp(tk.Tk):
         )
         self.start_btn.pack(side="left")
 
-        regen = tk.Button(
+        tk.Button(
             btns,
             text="New password",
             command=self._regen_password,
@@ -104,31 +90,28 @@ class HostApp(tk.Tk):
             font=("Segoe UI", 10),
             padx=12,
             pady=8,
-        )
-        regen.pack(side="left", padx=8)
+        ).pack(side="left", padx=8)
 
         self.status_var = tk.StringVar(value="Stopped")
         self.client_var = tk.StringVar(value="No clients")
 
-        status = tk.Label(
-            self,
+        tk.Label(
+            wrap,
             textvariable=self.status_var,
             font=("Segoe UI", 10),
             fg="#34D399",
             bg="#111827",
             anchor="w",
-        )
-        status.pack(fill="x", padx=18, pady=(12, 2))
+        ).pack(fill="x", padx=28, pady=(12, 2))
 
-        clients = tk.Label(
-            self,
+        tk.Label(
+            wrap,
             textvariable=self.client_var,
             font=("Segoe UI", 10),
             fg="#93C5FD",
             bg="#111827",
             anchor="w",
-        )
-        clients.pack(fill="x", padx=18)
+        ).pack(fill="x", padx=28, pady=(0, 16))
 
     def _add_row(self, parent: tk.Frame, label: str, value: str, mono: bool = False) -> None:
         row = tk.Frame(parent, bg="#1F2937")
@@ -202,14 +185,52 @@ class HostApp(tk.Tk):
         self.status_var.set("Stopped")
         self.client_var.set("No clients")
 
-    def _on_close(self) -> None:
+    def shutdown(self) -> None:
         if self._running:
             self._stop_server()
-            self.after(300, self.destroy)
-        else:
-            self.destroy()
+
+
+class App(tk.Tk):
+    def __init__(self) -> None:
+        super().__init__()
+        self.title("MyAnydesk")
+        self.geometry("480x580")
+        self.minsize(440, 520)
+        self.configure(bg="#111827")
+
+        style = ttk.Style(self)
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
+        style.configure("TNotebook", background="#111827", borderwidth=0)
+        style.configure("TNotebook.Tab", padding=[14, 8], font=("Segoe UI", 10))
+        style.map("TNotebook.Tab", background=[("selected", "#1F2937")])
+
+        tk.Label(
+            self,
+            text="MyAnydesk",
+            font=("Segoe UI Semibold", 22),
+            fg="#F9FAFB",
+            bg="#111827",
+        ).pack(pady=(14, 2))
+
+        nb = ttk.Notebook(self)
+        nb.pack(fill="both", expand=True, padx=8, pady=(4, 10))
+
+        self.host_panel = HostPanel(nb)
+        self.connect_panel = ConnectPanel(nb)
+        nb.add(self.host_panel, text="  Host  ")
+        nb.add(self.connect_panel, text="  Connect  ")
+
+        self.protocol("WM_DELETE_WINDOW", self._on_close)
+
+    def _on_close(self) -> None:
+        self.host_panel.shutdown()
+        self.connect_panel.shutdown()
+        self.after(200, self.destroy)
 
 
 def run_ui() -> None:
-    app = HostApp()
+    app = App()
     app.mainloop()
